@@ -30,3 +30,4 @@ def get_tourist_places(city:str):
         })
 
     return places
+
