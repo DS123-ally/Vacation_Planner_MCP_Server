@@ -98,7 +98,6 @@ def plan_vacation(
     days: int,
 ):
     """Plan a vacation itinerary."""
-    
     flights_result = search_flights(departure=departure_airport, arrival=destination_city)
 
     weather_result = weather(city=destination_city)
@@ -106,6 +105,19 @@ def plan_vacation(
     hotels_result = hotel_search(city=destination_city)
 
     tourist_places_result = tourist_places(city=destination_city)
+
+    # normalize errors: services may return {"error": ...}
+    service_errors = {}
+
+    if isinstance(hotels_result, dict) and "error" in hotels_result:
+        service_errors["hotels"] = hotels_result["error"]
+        hotels_result = []
+
+    if isinstance(tourist_places_result, dict) and "error" in tourist_places_result:
+        service_errors["places"] = tourist_places_result["error"]
+        tourist_places_result = []
+
+    # allow weather/flight errors through as-is (they may be dicts too)
 
     cost_result = cost_estimation(
         days=days,
@@ -118,7 +130,7 @@ def plan_vacation(
     itinerary = []
 
     for day in range(1, days + 1):
-        if day <= len(tourist_places_result):
+        if tourist_places_result and day <= len(tourist_places_result):
             place = tourist_places_result[day - 1]
         else:
             place = "Free Exploration"
@@ -128,7 +140,7 @@ def plan_vacation(
             "activity": place
         })
 
-    return {
+    result = {
         "destination": destination_city,
         "trip_duration": f"{days} Days",
         "weather": weather_result,
@@ -138,6 +150,11 @@ def plan_vacation(
         "itinerary": itinerary,
         "flight_information": flights_result
     }
+
+    if service_errors:
+        result["service_errors"] = service_errors
+
+    return result
 
 
     
